@@ -15,7 +15,7 @@ export default function ProductRow({ product, categoryName }) {
       <td data-label="Giá">{priceFormatter.format(product.price)}</td>
       <td data-label="Tồn kho">
         {isOutOfStock ? (
-          <span className="out-of-stock">Hết hàng</span>
+          <span className="out-of-stock">Cháy hàng</span>
         ) : (
           product.stock
         )}
@@ -27,7 +27,7 @@ export default function ProductRow({ product, categoryName }) {
             isActive ? "status status-active" : "status status-inactive"
           }
         >
-          {isActive ? "Đang bán" : "Ngừng bán"}
+          {isActive ? "Đang bày bán" : "Tạm ngưng bán"}
         </span>
       </td>
       <td data-label="Thao tác">

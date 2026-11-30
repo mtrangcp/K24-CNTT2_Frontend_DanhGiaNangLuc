@@ -2,6 +2,7 @@
 // Xoá đoạn return bên dưới khi bắt đầu làm bài.
 import ProductListPage from "./pages/ProductListPage";
 import { Routes, Route, Navigate } from "react-router-dom";
+import { ProductFormPage } from "./pages/ProductFormPage";
 
 export default function App() {
   return (
@@ -10,6 +11,8 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Navigate to="/products" replace />} />
         <Route path="/products" element={<ProductListPage />} />
+        <Route path="/products/new" element={<ProductFormPage />} />
+        <Route path="/products/:id/edit" element={<ProductFormPage />} />
       </Routes>
     </>
   );
