@@ -3,7 +3,7 @@ const priceFormatter = new Intl.NumberFormat("vi-VN", {
   currency: "VND",
 });
 
-export default function ProductRow({ product, categoryName }) {
+export default function ProductRow({ product, categoryName, onEdit, onDelete }) {
   const isActive = product.status === "active";
   const isOutOfStock = product.stock === 0;
 
@@ -31,13 +31,14 @@ export default function ProductRow({ product, categoryName }) {
         </span>
       </td>
       <td data-label="Thao tác">
-        <button type="button" data-testid="edit-button" className="btn-edit">
+        <button type="button" data-testid="edit-button" className="btn-edit" onClick={() => onEdit?.(product)}>
           Sửa
         </button>{" "}
         <button
           type="button"
           data-testid="delete-button"
           className="btn-delete"
+          onClick={() => onDelete?.(product)}
         >
           Xoá
         </button>

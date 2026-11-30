@@ -205,3 +205,27 @@ button:disabled {
     font-weight: 600;
   }
 }
+
+.product-filters,
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-block: 12px;
+}
+
+.product-filters label {
+  display: grid;
+  flex: 1 1 180px;
+  min-width: 0;
+  gap: 4px;
+}
+
+.product-filters input,
+.product-filters select {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  font: inherit;
+}

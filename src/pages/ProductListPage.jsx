@@ -1,45 +1,65 @@
-import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../api/axiosClient.js";
-import ProductTable from "../components/ProductTable";
+import ProductTable from "../components/ProductTable.jsx";
+import useCategories from "../hooks/useCategories.js";
+import useProductSearch from "../hooks/useProductSearch.js";
+import useSearchDebounce from "../hooks/useSearchDebounce.js";
 
 export default function ProductListPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { data: categories, error: categoryError } = useCategories();
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [revision, setRevision] = useState(0);
+  const [params, setParams] = useSearchParams();
+  const q = params.get("q") ?? "";
+  const category = params.get("category") ?? "";
+  const status = params.get("status") ?? "";
+  const requestedPage = Number(params.get("page") ?? 1);
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const [draft, setDraft] = useState(null);
+  const keyword = draft?.key === location.key ? draft.value : q;
+  const { products, loading, error, total, reload: reloadProducts } = useProductSearch({
+    q: q.trim(), category, status, page, limit: 15,
+  });
+  const totalPages = Math.max(1, Math.ceil(total / 15));
+  const correctingPage = !loading && !error && page > totalPages;
   const [productToDelete, setProductToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const [deleteToast, setDeleteToast] = useState("");
+  const toast = deleteToast || location.state?.toast;
+
+  const commitKeyword = useCallback((value) => {
+    setDraft(null);
+    if (value === q) return;
+    const next = new URLSearchParams(params);
+    if (value) next.set("q", value);
+    else next.delete("q");
+    if (value !== q.trim()) next.set("page", "1");
+    setParams(next);
+  }, [params, q, setParams]);
+  useSearchDebounce(keyword, q, commitKeyword);
 
   useEffect(() => {
-    const controller = new AbortController();
+    if (!correctingPage && (!params.has("page") || requestedPage === page)) return;
+    const next = new URLSearchParams(params);
+    next.set("page", String(correctingPage ? totalPages : page));
+    setParams(next, { replace: true });
+  }, [correctingPage, page, params, requestedPage, setParams, totalPages]);
 
-    async function loadProducts() {
-      setLoading(true);
-      setError("");
-      try {
-        const response = await api.get("/products", {
-          params: { page: 1, limit: 15 },
-          signal: controller.signal,
-        });
-        if (!controller.signal.aborted) setProducts(response.data.data);
-      } catch (err) {
-        if (!controller.signal.aborted) {
-          setError(err.response?.data?.message ?? "Không tải được sản phẩm.");
-        }
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
-      }
-    }
+  function changeFilter(event) {
+    const { name, value } = event.target;
+    const next = new URLSearchParams(params);
+    if (value) next.set(name, value);
+    else next.delete(name);
+    next.set("page", "1");
+    setParams(next);
+  }
 
-    loadProducts();
-    return () => controller.abort();
-  }, [revision]);
-
-  function reloadProducts() {
-    setRevision((previous) => previous + 1);
+  function changePage(value) {
+    const next = new URLSearchParams(params);
+    next.set("page", String(value));
+    setParams(next);
   }
 
   function askToDelete(product) {
@@ -82,9 +102,33 @@ export default function ProductListPage() {
         </p>
       )}
 
+      <div className="product-filters">
+        <label>
+          Tìm kiếm
+          <input type="search" placeholder="Tên hoặc SKU" data-testid="search-input"
+            value={keyword}
+            onChange={(event) => setDraft({ key: location.key, value: event.target.value })}
+          />
+        </label>
+        <label>
+          Danh mục
+          <select name="category" data-testid="category-filter" value={category} onChange={changeFilter}>
+            <option value="">Tất cả</option>
+            {categories.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </label>
+        <label>
+          Trạng thái
+          <select name="status" data-testid="status-filter" value={status} onChange={changeFilter}>
+            <option value="">Tất cả</option>
+            <option value="active">Đang bày bán</option>
+            <option value="inactive">Tạm ngưng bán</option>
+          </select>
+        </label>
+      </div>
       {categoryError && <p role="alert">{categoryError}</p>}
 
-      {loading && <p data-testid="loading">Đang tải dữ liệu...</p>}
+      {(loading || correctingPage) && <p data-testid="loading">Đang tải dữ liệu...</p>}
       {!loading && error && (
         <div className="error-message" data-testid="error-message">
           <p role="alert">{error}</p>
@@ -97,16 +141,26 @@ export default function ProductListPage() {
           </button>
         </div>
       )}
-      {!loading && !error && products.length === 0 && (
+      {!loading && !error && !correctingPage && products.length === 0 && (
         <p data-testid="empty-state">Không có sản phẩm.</p>
       )}
-      {!loading && !error && products.length > 0 && (
+      {!loading && !error && !correctingPage && products.length > 0 && (
         <ProductTable
           products={products}
           categories={categories}
           onEdit={(product) => navigate(`/products/${product.id}/edit`)}
           onDelete={askToDelete}
         />
+      )}
+
+      {!loading && !error && !correctingPage && (
+        <nav aria-label="Phân trang" className="pagination" data-testid="pagination">
+          <button type="button" data-testid="page-prev" disabled={page === 1}
+            onClick={() => changePage(page - 1)}>Trước</button>
+          <span data-testid="page-current">{page} / {totalPages}</span>
+          <button type="button" data-testid="page-next" disabled={page >= totalPages}
+            onClick={() => changePage(page + 1)}>Sau</button>
+        </nav>
       )}
 
       {productToDelete && (

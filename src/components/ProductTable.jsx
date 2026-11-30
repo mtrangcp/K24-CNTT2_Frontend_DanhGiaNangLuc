@@ -1,6 +1,6 @@
 import ProductRow from "./ProductRow";
 
-export default function ProductTable({ products, categories = [] }) {
+export default function ProductTable({ products, categories = [], onEdit, onDelete }) {
   const categoryNames = new Map(categories.map(({ id, name }) => [id, name]));
 
   return (
@@ -21,7 +21,9 @@ export default function ProductTable({ products, categories = [] }) {
           <ProductRow
             key={product.id}
             product={product}
-            categoryNames={categoryNames}
+            categoryName={categoryNames.get(product.category)}
+            onEdit={onEdit}
+            onDelete={onDelete}
           />
         ))}
       </tbody>

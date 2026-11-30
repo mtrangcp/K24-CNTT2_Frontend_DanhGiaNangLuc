@@ -29,8 +29,8 @@ function validateProduct(form) {
     errors.name = "Tên sản phẩm phải có từ 3 đến 100 ký tự.";
   }
 
-  if (!/^[A-Z]{3}-\d{4}$/.test(form.sku)) {
-    errors.sku = "SKU phải có dạng ABC-1234.";
+  if (!/^[A-Z]{3}\d{5}$/.test(form.sku)) {
+    errors.sku = "SKU phải có dạng ABC12345.";
   }
 
   if (!form.category) {
@@ -227,8 +227,8 @@ function ProductForm({ id }) {
             value={form.status}
             onChange={handleChange}
           >
-            <option value="active">Đang bán</option>
-            <option value="inactive">Ngừng bán</option>
+            <option value="active">Đang bày bán</option>
+            <option value="inactive">Tạm ngưng bán</option>
           </select>
         </div>
 
